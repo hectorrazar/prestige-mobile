@@ -1,1 +1,10 @@
 // app global css
+/* Dark shadows in Dark Mode too (the look Quasar had before v2.11) */
+body.body--dark {
+  --q-dark-shadow-color: #000;
+}
+
+/* Or no elevation shadows at all while in Dark Mode */
+body.body--dark {
+  --q-dark-shadow-color: transparent;
+}

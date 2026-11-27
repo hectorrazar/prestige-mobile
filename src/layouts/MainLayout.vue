@@ -1,5 +1,5 @@
 <template>
-  <q-layout view="hHh Lpr fFf">
+  <q-layout view="hHh Lpr fff">
     <q-header elevated class="bg-primary text-white">
       <q-toolbar class="q-py-xs">
         <!-- Botón izquierdo: abre/cierra filtros -->
@@ -458,10 +458,8 @@
     <q-page-container>
       <router-view />
     </q-page-container>
-    <!-- FOOTER VERSIÓN PC (Estilo Oscuro Profesional) -->
     <q-footer bordered class="bg-blue-grey-10 text-grey-2 gt-xs">
       <div class="row items-center justify-between q-px-lg q-py-xs no-wrap">
-        <!-- Columna 1: Proyecto y Materia -->
         <div class="column" style="max-width: 300px">
           <div class="row items-center no-wrap">
             <q-icon name="smartphone" color="orange-5" size="20px" class="q-mr-xs" />
@@ -472,7 +470,6 @@
           </span>
         </div>
 
-        <!-- Columna 2: Datos del Estudiante, Ubicación y Correo -->
         <div class="column items-center text-center">
           <div class="text-caption text-weight-bold text-white">
             Héctor Francisco Ramírez Salazar

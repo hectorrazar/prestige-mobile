@@ -291,7 +291,7 @@
         :style="
           $q.screen.lt.sm
             ? 'width: 100vw; max-width: 100vw; height: calc(100dvh - 50px); max-height: calc(100dvh - 50px); border-radius: 16px 16px 0 0'
-            : 'width: 860px; max-width: 95vw; max-height: calc(100dvh - 80px); border-radius: 16px'
+            : 'width: 860px; max-width: 95vw; max-height: calc(96dvh - 80px); border-radius: 16px'
         "
       >
         <!-- Barra superior fija -->

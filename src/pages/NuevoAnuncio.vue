@@ -1,7 +1,6 @@
 <template>
   <q-page class="q-pa-md q-pa-lg-xl bg-grey-1">
     <div class="q-mx-auto" style="max-width: 1100px">
-      <!-- Encabezado de la página -->
       <div class="row items-center justify-between q-mb-lg">
         <div>
           <div class="text-h5 text-weight-bold text-primary">
@@ -28,7 +27,6 @@
         </div>
       </div>
 
-      <!-- Banner informativo cuando se está editando -->
       <q-banner v-if="editandoId" rounded class="bg-blue-1 text-primary q-mb-md border-primary">
         <template #avatar>
           <q-icon name="edit_note" color="primary" size="28px" />
@@ -42,7 +40,7 @@
       </q-banner>
 
       <div class="row q-col-gutter-lg">
-        <!-- COLUMNA IZQUIERDA: Formulario -->
+        <!-- Formulario -->
         <div class="col-12 col-md-7">
           <q-card bordered flat style="border-radius: 16px">
             <q-form ref="formRef" @submit.prevent="guardarAnuncio">
@@ -95,7 +93,7 @@
 
               <q-separator />
 
-              <!-- Sección 2: Especificaciones Técnicas -->
+              <!-- Especificaciones Técnicas -->
               <q-card-section>
                 <div class="text-subtitle1 text-weight-bold text-grey-9 q-mb-md row items-center">
                   <q-icon name="memory" color="primary" size="22px" class="q-mr-sm" />
@@ -213,8 +211,6 @@
               <q-separator />
 
               <q-separator />
-
-              <!-- Sección 2.5: Datos del Vendedor -->
               <q-card-section>
                 <div class="text-subtitle1 text-weight-bold text-grey-9 q-mb-md row items-center">
                   <q-icon name="person" color="primary" size="22px" class="q-mr-sm" />
@@ -268,7 +264,7 @@
                 </div>
               </q-card-section>
 
-              <!-- Sección 3: Descripción y Múltiples Fotografías -->
+              <!-- Sección 3: Descripción y Fotografías -->
               <q-card-section class="q-gutter-md">
                 <div class="text-subtitle1 text-weight-bold text-grey-9 row items-center">
                   <q-icon name="collections" color="primary" size="22px" class="q-mr-sm" />
@@ -286,7 +282,6 @@
                   outlined
                 />
 
-                <!-- Galería actual guardada en CouchDB (solo visible al editar si ya tiene fotos) -->
                 <div v-if="editandoId && imagenesExistentes.length > 0">
                   <div class="text-caption text-weight-bold text-grey-8 q-mb-xs">
                     Fotografías actuales guardadas ({{ imagenesExistentes.length }}):
@@ -346,7 +341,6 @@
                   </template>
                 </q-file>
 
-                <!-- Miniaturas nuevas seleccionadas con botón para quitar -->
                 <div v-if="vistasPrevias.length > 0" class="row q-col-gutter-sm">
                   <div v-for="(url, index) in vistasPrevias" :key="url" class="col-4 col-sm-3">
                     <div class="relative-position border-thumb">
@@ -376,10 +370,8 @@
                   </div>
                 </div>
               </q-card-section>
-
               <q-separator />
 
-              <!-- Botones de acción -->
               <q-card-actions align="right" class="q-pa-md bg-grey-2">
                 <q-btn
                   v-if="editandoId"
@@ -404,7 +396,6 @@
           </q-card>
         </div>
 
-        <!-- COLUMNA DERECHA: Vista previa + Lista de anuncios publicados para editar -->
         <div class="col-12 col-md-5">
           <div class="sticky-preview q-gutter-y-lg">
             <div>
@@ -515,7 +506,6 @@
               </q-card>
             </div>
 
-            <!-- Bloque 2: Gestor de Anuncios Publicados (Editar / Eliminar) -->
             <q-card bordered flat style="border-radius: 16px">
               <q-card-section class="bg-grey-2 q-py-sm">
                 <div class="row items-center justify-between">
@@ -638,8 +628,6 @@ import { ColoresDips, obtenerColor } from '../utils/ColoresCel.js'
 
 const $q = useQuasar()
 const router = useRouter()
-
-// Lista en tiempo real provista desde MainLayout.vue
 const telefonos = inject('telefonos', ref([]))
 const guardando = ref(false)
 const formRef = ref(null)
@@ -668,7 +656,7 @@ const formulario = ref({
   vendedorTelefono: '',
 })
 
-// Combina fotos ya guardadas en CouchDB + nuevas seleccionadas para la vista previa
+// Combina fotos ya guardadas en CouchDB mas nuevas seleccionadas para la vista previa
 const todasLasVistasPrevias = computed(() => {
   const urlsGuardadas = editandoCouchId.value
     ? imagenesExistentes.value.map((nombre) => obtenerUrlCouch(editandoCouchId.value, nombre))
@@ -811,13 +799,12 @@ async function guardarAnuncio() {
   guardando.value = true
 
   try {
-    // MODO EDICIÓN
     if (editandoId.value) {
       let couchId = editandoCouchId.value || editandoId.value
       let revActual = null
       const nuevasSubidas = []
 
-      // Intentar sincronizar imágenes con CouchDB (si falla por estar en móvil/Netlify, continúa hacia Firebase)
+      // Intentar sincronizar imágenes con CouchDB
       try {
         let existeEnCouch = false
         if (editandoCouchId.value) {
@@ -873,7 +860,7 @@ async function guardarAnuncio() {
 
       const listaFinalImagenes = [...imagenesExistentes.value, ...nuevasSubidas]
 
-      // Actualizar documento en Firebase Firestore (siempre se ejecuta)
+      // Actualizar documento en Firebase Firestore
       await updateDoc(doc(db, 'telefonos', editandoId.value), {
         marca: formulario.value.marca,
         modelo: formulario.value.modelo,
@@ -906,11 +893,10 @@ async function guardarAnuncio() {
       return
     }
 
-    // MODO CREACIÓN NUEVA
     const nombresGuardados = []
     let couchIdFinal = ''
 
-    // Solo intenta crear en CouchDB si el usuario seleccionó al menos una foto
+    // Solo intenta crear en CouchDB si el usuario selecciono al menos una foto
     if (tieneNuevas) {
       try {
         const resDoc = await api.put(`/fpi-imagenes/${idCompartido}`, {
@@ -984,7 +970,7 @@ async function guardarAnuncio() {
 function confirmarEliminarAnuncio(tel) {
   $q.dialog({
     title: 'Eliminar anuncio',
-    message: `¿Seguro que deseas eliminar "${tel.marca} ${tel.modelo}"? Se borrará tanto del catálogo como de CouchDB.`,
+    message: `¿Seguro que deseas eliminar "${tel.marca} ${tel.modelo}"? Se borrará del catálogo.`,
     cancel: {
       label: 'Cancelar',
       flat: true,

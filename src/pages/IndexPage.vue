@@ -368,7 +368,23 @@
                 <div class="text-h5 text-green-8 text-weight-bold q-my-sm">
                   ${{ Number(telefonoSeleccionado.precio).toFixed(2) }}
                 </div>
-
+                <div
+                  v-if="
+                    telefonoSeleccionado.vendedorNombre ||
+                    telefonoSeleccionado.vendedorApellido ||
+                    telefonoSeleccionado.vendedorTelefono
+                  "
+                  class="row items-center q-gutter-xs text-caption text-grey-7 q-mt-sm"
+                >
+                  <q-icon name="person" size="16px" color="primary" />
+                  <span class="ellipsis">
+                    {{ telefonoSeleccionado.vendedorNombre }}
+                    {{ telefonoSeleccionado.vendedorApellido }}
+                    <template v-if="telefonoSeleccionado.vendedorTelefono">
+                      • {{ telefonoSeleccionado.vendedorTelefono }}</template
+                    >
+                  </span>
+                </div>
                 <q-separator class="q-my-md" />
 
                 <!-- Ficha técnica en cuadrícula limpia -->
@@ -470,6 +486,7 @@
 
 <script setup>
 import { ref, inject, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import { obtenerColor } from '../utils/ColoresCel.js'
 
@@ -498,6 +515,8 @@ const precioMax = ref(null)
 const paginaActual = ref(1)
 const itemsPorPagina = ref($q.screen.lt.sm ? 4 : 8)
 const opcionesPorPagina = computed(() => ($q.screen.lt.sm ? [4, 8, 12, 16] : [8, 12, 16, 24]))
+const route = useRoute()
+const router = useRouter()
 
 const opcionesOrden = [
   { label: 'Más recientes', value: 'recientes', icon: 'schedule' },
@@ -563,7 +582,34 @@ function abrirDetalles(tel) {
   colorSeleccionadoModal.value =
     Array.isArray(tel.colores) && tel.colores.length > 0 ? tel.colores[0] : tel.color || ''
   modalDetalles.value = true
+
+  if (route.params.id !== tel.id) {
+    router.push(`/anuncio/${tel.id}`)
+  }
 }
+
+// Cuando se cierra el modal (con la X, Cerrar o tecla ESC), vuelve la URL a #/
+watch(modalDetalles, (abierto) => {
+  if (!abierto && route.params.id) {
+    router.push('/')
+  }
+})
+
+// Si entran directo con enlace #/anuncio/ID o usan los botones Atrás/Adelante del navegador
+watch(
+  [() => route.params.id, telefonos],
+  ([idUrl, lista]) => {
+    if (idUrl) {
+      const encontrado = lista.find((item) => item.id === idUrl)
+      if (encontrado && (!modalDetalles.value || telefonoSeleccionado.value?.id !== idUrl)) {
+        abrirDetalles(encontrado)
+      }
+    } else if (modalDetalles.value) {
+      modalDetalles.value = false
+    }
+  },
+  { immediate: true },
+)
 
 function obtenerUrlsImagenes(tel) {
   if (!tel.couchId) return []

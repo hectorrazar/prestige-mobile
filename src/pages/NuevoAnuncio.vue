@@ -45,7 +45,7 @@
         <!-- COLUMNA IZQUIERDA: Formulario -->
         <div class="col-12 col-md-7">
           <q-card bordered flat style="border-radius: 16px">
-            <q-form @submit.prevent="guardarAnuncio">
+            <q-form ref="formRef" @submit.prevent="guardarAnuncio">
               <!-- Sección 1: Información principal -->
               <q-card-section>
                 <div class="text-subtitle1 text-weight-bold text-grey-9 q-mb-md row items-center">
@@ -61,6 +61,7 @@
                       label="Marca *"
                       outlined
                       dense
+                      lazy-rules="ondemand"
                       :rules="[(val) => !!val || 'Selecciona una marca']"
                     />
                   </div>
@@ -71,6 +72,7 @@
                       label="Modelo (ej. Galaxy S24 Ultra) *"
                       outlined
                       dense
+                      lazy-rules="ondemand"
                       :rules="[(val) => !!val || 'Ingresa el modelo']"
                     />
                   </div>
@@ -84,6 +86,7 @@
                       label="Precio *"
                       outlined
                       dense
+                      lazy-rules="ondemand"
                       :rules="[(val) => val > 0 || 'Ingresa un precio válido']"
                     />
                   </div>
@@ -107,6 +110,7 @@
                       label="Estado *"
                       outlined
                       dense
+                      lazy-rules="ondemand"
                       :rules="[(val) => !!val || 'Requerido']"
                     />
                   </div>
@@ -118,6 +122,7 @@
                       label="Sistema *"
                       outlined
                       dense
+                      lazy-rules="ondemand"
                       :rules="[(val) => !!val || 'Requerido']"
                     />
                   </div>
@@ -130,6 +135,7 @@
                       suffix='"'
                       outlined
                       dense
+                      lazy-rules="ondemand"
                       :rules="[(val) => !!val || 'Requerido']"
                     />
                   </div>
@@ -206,6 +212,62 @@
 
               <q-separator />
 
+              <q-separator />
+
+              <!-- Sección 2.5: Datos del Vendedor -->
+              <q-card-section>
+                <div class="text-subtitle1 text-weight-bold text-grey-9 q-mb-md row items-center">
+                  <q-icon name="person" color="primary" size="22px" class="q-mr-sm" />
+                  Datos del Vendedor
+                </div>
+
+                <div class="row q-col-gutter-md">
+                  <div class="col-12 col-sm-4">
+                    <q-input
+                      v-model="formulario.vendedorNombre"
+                      label="Nombre *"
+                      outlined
+                      dense
+                      lazy-rules="ondemand"
+                      :rules="[(val) => !!val?.trim() || 'Ingresa el nombre']"
+                    />
+                  </div>
+
+                  <div class="col-12 col-sm-4">
+                    <q-input
+                      v-model="formulario.vendedorApellido"
+                      label="Apellido *"
+                      outlined
+                      dense
+                      lazy-rules="ondemand"
+                      :rules="[(val) => !!val?.trim() || 'Ingresa el apellido']"
+                    />
+                  </div>
+
+                  <div class="col-12 col-sm-4">
+                    <q-input
+                      v-model="formulario.vendedorTelefono"
+                      type="tel"
+                      label="Teléfono *"
+                      mask="####-####"
+                      placeholder="7777-8888"
+                      outlined
+                      dense
+                      lazy-rules="ondemand"
+                      :rules="[
+                        (val) => !!val?.trim() || 'Ingresa el teléfono',
+                        (val) =>
+                          /^\d{4}-\d{4}$/.test(val) || 'Debe tener 8 dígitos (ej. 7777-8888)',
+                      ]"
+                    >
+                      <template #prepend>
+                        <q-icon name="phone" size="18px" />
+                      </template>
+                    </q-input>
+                  </div>
+                </div>
+              </q-card-section>
+
               <!-- Sección 3: Descripción y Múltiples Fotografías -->
               <q-card-section class="q-gutter-md">
                 <div class="text-subtitle1 text-weight-bold text-grey-9 row items-center">
@@ -270,19 +332,13 @@
                   :label="
                     editandoId
                       ? 'Agregar fotografías adicionales (opcional)'
-                      : 'Agregar fotografías del teléfono (Se pueden elegir varias)'
+                      : 'Agregar fotografías del teléfono (opcional)'
                   "
                   outlined
                   multiple
                   append
                   use-chips
                   accept="image/*"
-                  :rules="[
-                    (val) =>
-                      (val && val.length > 0) ||
-                      imagenesExistentes.length > 0 ||
-                      'Agrega al menos una imagen',
-                  ]"
                   @update:model-value="actualizarVistasPrevias"
                 >
                   <template #prepend>
@@ -410,6 +466,23 @@
 
                   <div class="text-subtitle1 text-green-8 text-weight-bold q-mt-xs">
                     ${{ formulario.precio ? Number(formulario.precio).toFixed(2) : '0.00' }}
+                  </div>
+
+                  <div
+                    v-if="
+                      formulario.vendedorNombre ||
+                      formulario.vendedorApellido ||
+                      formulario.vendedorTelefono
+                    "
+                    class="row items-center q-gutter-xs text-caption text-grey-7 q-mt-sm"
+                  >
+                    <q-icon name="person" size="16px" color="primary" />
+                    <span>
+                      {{ formulario.vendedorNombre }} {{ formulario.vendedorApellido }}
+                      <template v-if="formulario.vendedorTelefono">
+                        • {{ formulario.vendedorTelefono }}</template
+                      >
+                    </span>
                   </div>
 
                   <div class="text-caption text-grey-7 q-mt-sm">
@@ -558,7 +631,7 @@
 import { ref, computed, inject, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
-import { collection, addDoc, doc, updateDoc, deleteDoc } from 'firebase/firestore'
+import { collection, doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore'
 import { db } from '../boot/firebase.js'
 import { api } from '../boot/axios.js'
 import { ColoresDips, obtenerColor } from '../utils/ColoresCel.js'
@@ -568,13 +641,11 @@ const router = useRouter()
 
 // Lista en tiempo real provista desde MainLayout.vue
 const telefonos = inject('telefonos', ref([]))
-
 const guardando = ref(false)
+const formRef = ref(null)
 const archivosImagenes = ref([])
 const vistasPrevias = ref([])
 const slidePreview = ref(0)
-
-// Estado para modo edición
 const editandoId = ref(null)
 const editandoCouchId = ref(null)
 const imagenesExistentes = ref([])
@@ -592,6 +663,9 @@ const formulario = ref({
   ram: '8 GB',
   colores: [],
   descripcion: '',
+  vendedorNombre: '',
+  vendedorApellido: '',
+  vendedorTelefono: '',
 })
 
 // Combina fotos ya guardadas en CouchDB + nuevas seleccionadas para la vista previa
@@ -687,6 +761,9 @@ function cargarParaEditar(tel) {
     ram: tel.ram || '8 GB',
     colores: Array.isArray(tel.colores) ? [...tel.colores] : tel.color ? [tel.color] : [],
     descripcion: tel.descripcion || '',
+    vendedorNombre: tel.vendedorNombre || tel.vendedor?.nombre || '',
+    vendedorApellido: tel.vendedorApellido || tel.vendedor?.apellido || '',
+    vendedorTelefono: tel.vendedorTelefono || tel.vendedor?.telefono || '',
   }
 
   slidePreview.value = 0
@@ -714,7 +791,11 @@ function cancelarEdicion() {
     ram: '8 GB',
     colores: [],
     descripcion: '',
+    vendedorNombre: '',
+    vendedorApellido: '',
+    vendedorTelefono: '',
   }
+  formRef.value?.resetValidation()
 }
 
 onUnmounted(() => {
@@ -723,70 +804,76 @@ onUnmounted(() => {
 
 async function guardarAnuncio() {
   const tieneNuevas = archivosImagenes.value && archivosImagenes.value.length > 0
-  const tieneExistentes = imagenesExistentes.value && imagenesExistentes.value.length > 0
 
-  if (!tieneNuevas && !tieneExistentes) {
-    $q.notify({
-      type: 'warning',
-      message: 'El anuncio debe tener al menos una fotografía.',
-      position: 'top-right',
-    })
-    return
-  }
+  const nuevoDocRef = doc(collection(db, 'telefonos'))
+  const idCompartido = nuevoDocRef.id
 
   guardando.value = true
 
   try {
     // MODO EDICIÓN
     if (editandoId.value) {
-      let couchId = editandoCouchId.value
+      let couchId = editandoCouchId.value || editandoId.value
       let revActual = null
-
-      if (couchId) {
-        const resGet = await api.get(`/fpi-imagenes/${couchId}`)
-        revActual = resGet.data._rev
-
-        // 1. Eliminar en CouchDB las fotos que el usuario quitó
-        for (const nombreBorrar of imagenesAEliminar.value) {
-          const resDel = await api.delete(
-            `/fpi-imagenes/${couchId}/${nombreBorrar}?rev=${revActual}`,
-          )
-          revActual = resDel.data.rev
-        }
-      } else if (tieneNuevas) {
-        couchId = `tel_${Date.now()}`
-        const resDoc = await api.put(`/fpi-imagenes/${couchId}`, {
-          modelo: formulario.value.modelo,
-          fecha: new Date().toISOString(),
-        })
-        revActual = resDoc.data.rev
-      }
-
-      // 2. Subir nuevas fotos agregadas (si existen)
       const nuevasSubidas = []
-      if (tieneNuevas && couchId) {
-        const marcaTiempo = Date.now()
-        for (let i = 0; i < archivosImagenes.value.length; i++) {
-          const archivo = archivosImagenes.value[i]
-          const nombreLimpio = `${marcaTiempo}_${i}_${archivo.name.replace(/\s+/g, '_')}`
 
-          const resAdjunto = await api.put(
-            `/fpi-imagenes/${couchId}/${nombreLimpio}?rev=${revActual}`,
-            archivo,
-            {
-              headers: {
-                'Content-Type': archivo.type,
-              },
-            },
-          )
-          revActual = resAdjunto.data.rev
-          nuevasSubidas.push(nombreLimpio)
+      // Intentar sincronizar imágenes con CouchDB (si falla por estar en móvil/Netlify, continúa hacia Firebase)
+      try {
+        let existeEnCouch = false
+        if (editandoCouchId.value) {
+          try {
+            const resGet = await api.get(`/fpi-imagenes/${editandoCouchId.value}`)
+            revActual = resGet.data._rev
+            existeEnCouch = true
+
+            for (const nombreBorrar of imagenesAEliminar.value) {
+              const resDel = await api.delete(
+                `/fpi-imagenes/${editandoCouchId.value}/${nombreBorrar}?rev=${revActual}`,
+              )
+              revActual = resDel.data.rev
+            }
+          } catch (errGet) {
+            if (errGet.response && errGet.response.status === 404) {
+              couchId = editandoId.value
+            } else {
+              throw errGet
+            }
+          }
         }
+
+        if (tieneNuevas) {
+          if (!existeEnCouch) {
+            const resDoc = await api.put(`/fpi-imagenes/${couchId}`, {
+              modelo: formulario.value.modelo,
+              fecha: new Date().toISOString(),
+            })
+            revActual = resDoc.data.rev
+          }
+
+          const marcaTiempo = Date.now()
+          for (let i = 0; i < archivosImagenes.value.length; i++) {
+            const archivo = archivosImagenes.value[i]
+            const nombreLimpio = `${marcaTiempo}_${i}_${archivo.name.replace(/\s+/g, '_')}`
+
+            const resAdjunto = await api.put(
+              `/fpi-imagenes/${couchId}/${nombreLimpio}?rev=${revActual}`,
+              archivo,
+              { headers: { 'Content-Type': archivo.type } },
+            )
+            revActual = resAdjunto.data.rev
+            nuevasSubidas.push(nombreLimpio)
+          }
+        }
+      } catch (errCouch) {
+        console.warn(
+          'CouchDB no disponible al editar, se guardarán los datos en Firebase:',
+          errCouch,
+        )
       }
 
       const listaFinalImagenes = [...imagenesExistentes.value, ...nuevasSubidas]
 
-      // 3. Actualizar documento en Firebase Firestore
+      // Actualizar documento en Firebase Firestore (siempre se ejecuta)
       await updateDoc(doc(db, 'telefonos', editandoId.value), {
         marca: formulario.value.marca,
         modelo: formulario.value.modelo,
@@ -799,10 +886,13 @@ async function guardarAnuncio() {
         colores: formulario.value.colores,
         color: formulario.value.colores[0] || '',
         descripcion: formulario.value.descripcion.trim(),
-        couchId: couchId || '',
+        couchId: listaFinalImagenes.length > 0 ? couchId : '',
         nombreImagen: listaFinalImagenes[0] || '',
         imagenes: listaFinalImagenes,
         actualizadoEn: new Date().toISOString(),
+        vendedorNombre: formulario.value.vendedorNombre.trim(),
+        vendedorApellido: formulario.value.vendedorApellido.trim(),
+        vendedorTelefono: formulario.value.vendedorTelefono.trim(),
       })
 
       $q.notify({
@@ -816,34 +906,39 @@ async function guardarAnuncio() {
       return
     }
 
-    // MODO CREACIÓN (Nuevo anuncio)
-    const couchId = `tel_${Date.now()}`
-
-    const resDoc = await api.put(`/fpi-imagenes/${couchId}`, {
-      modelo: formulario.value.modelo,
-      fecha: new Date().toISOString(),
-    })
-    let revActual = resDoc.data.rev
-
+    // MODO CREACIÓN NUEVA
     const nombresGuardados = []
-    for (let i = 0; i < archivosImagenes.value.length; i++) {
-      const archivo = archivosImagenes.value[i]
-      const nombreLimpio = `${i}_${archivo.name.replace(/\s+/g, '_')}`
+    let couchIdFinal = ''
 
-      const resAdjunto = await api.put(
-        `/fpi-imagenes/${couchId}/${nombreLimpio}?rev=${revActual}`,
-        archivo,
-        {
-          headers: {
-            'Content-Type': archivo.type,
-          },
-        },
-      )
-      revActual = resAdjunto.data.rev
-      nombresGuardados.push(nombreLimpio)
+    // Solo intenta crear en CouchDB si el usuario seleccionó al menos una foto
+    if (tieneNuevas) {
+      try {
+        const resDoc = await api.put(`/fpi-imagenes/${idCompartido}`, {
+          modelo: formulario.value.modelo,
+          fecha: new Date().toISOString(),
+        })
+        let revActual = resDoc.data.rev
+
+        for (let i = 0; i < archivosImagenes.value.length; i++) {
+          const archivo = archivosImagenes.value[i]
+          const nombreLimpio = `${i}_${archivo.name.replace(/\s+/g, '_')}`
+
+          const resAdjunto = await api.put(
+            `/fpi-imagenes/${idCompartido}/${nombreLimpio}?rev=${revActual}`,
+            archivo,
+            { headers: { 'Content-Type': archivo.type } },
+          )
+          revActual = resAdjunto.data.rev
+          nombresGuardados.push(nombreLimpio)
+        }
+        couchIdFinal = idCompartido
+      } catch (errCouch) {
+        console.warn('CouchDB no disponible al crear, se publicará solo en Firebase:', errCouch)
+      }
     }
 
-    await addDoc(collection(db, 'telefonos'), {
+    // Guardar documento en Firebase Firestore (siempre se ejecuta)
+    await setDoc(nuevoDocRef, {
       marca: formulario.value.marca,
       modelo: formulario.value.modelo,
       precio: Number(formulario.value.precio),
@@ -855,24 +950,30 @@ async function guardarAnuncio() {
       colores: formulario.value.colores,
       color: formulario.value.colores[0] || '',
       descripcion: formulario.value.descripcion.trim(),
-      couchId: couchId,
-      nombreImagen: nombresGuardados[0],
+      couchId: couchIdFinal,
+      nombreImagen: nombresGuardados[0] || '',
       imagenes: nombresGuardados,
+      vendedorNombre: formulario.value.vendedorNombre.trim(),
+      vendedorApellido: formulario.value.vendedorApellido.trim(),
+      vendedorTelefono: formulario.value.vendedorTelefono.trim(),
       creadoEn: new Date().toISOString(),
     })
 
     $q.notify({
       type: 'positive',
-      message: `¡Teléfono publicado con ${nombresGuardados.length} foto(s)!`,
+      message:
+        nombresGuardados.length > 0
+          ? `¡Teléfono publicado con ${nombresGuardados.length} foto(s)!`
+          : '¡Teléfono publicado correctamente!',
       position: 'top-right',
     })
 
     router.push('/')
   } catch (error) {
-    console.error('Error al guardar/editar el anuncio:', error)
+    console.error('Error al guardar/editar el anuncio en Firebase:', error)
     $q.notify({
       type: 'negative',
-      message: 'Error al procesar el anuncio. Verifica CouchDB y CORS.',
+      message: 'Error al guardar los datos en Firebase.',
       position: 'top-right',
     })
   } finally {

@@ -3,7 +3,12 @@ const routes = [
     path: '/',
     component: () => import('@/layouts/MainLayout.vue'),
     children: [
-      { path: '', component: () => import('@/pages/IndexPage.vue') },
+      { path: '', name: 'inicio', component: () => import('@/pages/IndexPage.vue') },
+      {
+        path: 'anuncio/:id',
+        name: 'anuncio-detalle',
+        component: () => import('@/pages/IndexPage.vue'),
+      },
       { path: 'second', component: () => import('@/pages/SecondPage.vue') },
       { path: 'nuevo-anuncio', component: () => import('@/pages/NuevoAnuncio.vue') },
       { path: 'estadisticas', component: () => import('@/pages/EstadisticasPage.vue') },
